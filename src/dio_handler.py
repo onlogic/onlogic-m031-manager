@@ -21,16 +21,15 @@ class DioHandler(OnLogicM031Manager):
     line of DIO cards is the ability to set the contact type of the pins to Wet or Dry.
 
     As a reminder, the DIO card has 8 digital input pins and 8 digital output pins.
-    
-    In this software API, both the digital input and digital output pins operate using 
-    positive logic based on voltage levels. A 1 indicates a high voltage state 
-    (5-48V in wet mode, or a 11 V - 12.6 V when active connection in dry mode). A 0 indicates a 
-    low voltage state (a short to GND). 
 
-    The DIO card also has a contact type for each pin, which can be either Wet or Dry.
-    The contact type is set using the set_di_contact and set_do_contact methods.
-    The contact type can be gotten by using the get_di_contact and get_do_contact methods.
-    
+    Both the digital input and digital output pins operate using logic based on voltage levels. 
+    Value 1 indicates voltage of 0-3 V in wet mode, or 11 V - 12.6 V in dry mode. 
+    Value 0 sets voltage of 5-30 in wet mode or GND in dry mode.
+
+    The DIO card also has configurable contact types for each pin, which can be either Wet or Dry.
+    Contact types are set using the set_di_contact and set_do_contact methods and can be gotten
+    using the get_di_contact and get_do_contact methods.
+
     The claim method is used to connect to the DIO card and the parameter can be left blank 
     for an auto-lock onto the port. The release method disconnects from the DIO card.
     
