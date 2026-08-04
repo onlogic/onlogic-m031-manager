@@ -23,8 +23,8 @@ class DioHandler(OnLogicM031Manager):
     As a reminder, the DIO card has 8 digital input pins and 8 digital output pins.
 
     Both the digital input and digital output pins operate using logic based on voltage levels. 
-    Value 1 indicates voltage of 0-3 V in wet mode, or 11 V - 12.6 V in dry mode. 
-    Value 0 sets voltage of 5-30 in wet mode or GND in dry mode.
+    Value 1 indicates voltage of 0 - 3 V in wet mode, or 11 - 12.6 V in dry mode.
+    Value 0 sets voltage of 5 - 30 in wet mode or GND in dry mode.
 
     The DIO card also has configurable contact types for each pin, which can be either Wet or Dry.
     Contact types are set using the set_di_contact and set_do_contact methods and can be gotten
