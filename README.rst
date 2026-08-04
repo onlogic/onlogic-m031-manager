@@ -212,4 +212,6 @@ do not all report the status types in the same way.
 Full Documentation
 ==================
 
-`Full Documentation PDF Link <https://support.onlogic.com/product-documentation/industrial-products/helix-hx500-series/hx520-k520#id-4.2-drivers-and-downloads>`_
+See the `Full Documentation PDF`_ for complete details.
+
+.. _Full Documentation PDF: https://support.onlogic.com/product-documentation/industrial-products/helix-hx500-series/hx520-k520#id-4.2-drivers-and-downloads
