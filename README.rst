@@ -210,7 +210,7 @@ do not all report the status types in the same way.
 +----------------------------------------------+-------+---------------------------------------------------+
 
 Full Documentation
-==================
+------------------
 
 See the `Full Documentation PDF`_ for complete details.
 
