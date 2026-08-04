@@ -208,3 +208,8 @@ do not all report the status types in the same way.
 | `SHUTDOWN_VOLTAGE_OVER_SYSTEM_VAL`           |  -10  | System voltage exceeds low-voltage shut-down      |
 |                                              |       | value + 0.2V.                                     |
 +----------------------------------------------+-------+---------------------------------------------------+
+
+Full Documentation
+==================
+
+`Full Documentation PDF Link <https://support.onlogic.com/product-documentation/industrial-products/helix-hx500-series/hx520-k520#id-4.2-drivers-and-downloads>`_
