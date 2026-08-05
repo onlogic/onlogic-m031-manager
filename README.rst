@@ -93,7 +93,7 @@ After, set up required packages in venv:
 * Verify with: ``pip freeze`` within local directory
 
 Examples
-========
+--------
 There are several automotive and DIO sample implementations in the ``examples`` directory. 
 These examples are designed to run from the command line and follow the setup seen above.
 Make sure, however, that COM visibility is enabled within the BIOS to properly configure 
@@ -108,7 +108,7 @@ The examples are run from the command line with:
 for the dio_implementation.py script in Ubuntu, for example.
 
 Shell Transport Protocol
-========================
+------------------------
 
 A protocol is used for transferring commands. By convention, the CPU
 issues commands, and the MCU listens and responds to them. Each valid command
@@ -165,7 +165,7 @@ For the ``DioHandler`` class, the ``.claim()`` method can be left blank and
 the program will autolock on the serial connection label.
 
 Status Types:
---------------
+~~~~~~~~~~~~~
 
 The status types are defined in src/command_set.py and are used to mark and indicate failures during 
 different stages of the LPMCU protocol.
@@ -208,3 +208,10 @@ do not all report the status types in the same way.
 | `SHUTDOWN_VOLTAGE_OVER_SYSTEM_VAL`           |  -10  | System voltage exceeds low-voltage shut-down      |
 |                                              |       | value + 0.2V.                                     |
 +----------------------------------------------+-------+---------------------------------------------------+
+
+Full Documentation
+------------------
+
+See the `Full Documentation PDF`_ for complete details.
+
+.. _Full Documentation PDF: https://support.onlogic.com/product-documentation/industrial-products/helix-hx500-series/hx520-k520#id-4.2-drivers-and-downloads

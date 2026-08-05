@@ -12,15 +12,19 @@ The outputs function as open drains. The inputs are high impedance.
    should be connected to the **external power source**, and the **low side to the module DO pin**.
 
    * **Load current should not exceed 150 mA.**
-   * **Voltage ranges should be 5 V to 30 V.**
+   * **Reference Voltage ranges should be 5 V to 30 V.**
+   * Floating voltage, also when pulled high by an external source load, is recognized as **logic 1**.
+   * Ground, low-impedance path to isolated ground, is recognized as **logic 0**.
 
    **Setup required for Output:**
 
-   * Vin + GND + Pull up (10kOhm acceptable) + Pin connections
+   * Vin + GND + Pull up (10 kOhm acceptable) + Pin Connections
 
-   **DO Dry-Contact Mode**
+   **DO Dry Contact Mode**
 
    * Voltage is provided by the system. Each DO will output **11 V - 12.6 V when active**.
+   * High signal (11-12.6 VDC) is recognized as **logic 1**.
+   * Ground, specifically low-impedance path to isolated ground, is recognized as **logic 0**.
 
    **Setup required for Output:**
 
@@ -32,19 +36,19 @@ The outputs function as open drains. The inputs are high impedance.
 
    There is **no internal pull-up** to the DI[0:7] pins when set to WET mode.
 
-   * Externally supplied **10 V - 30 V is recognized as logic 1**.
-   * Externally supplied **0 V - 10 V is recognized as logic 0**.
+   * Externally supplied 0 V - 3 V is recognized as **logic 1**.
+   * Externally supplied 5 V - 30 V is recognized as **logic 0**.
 
    **Setup required for Input:**
 
-   * Vin + GND + Pull up (10kOhm acceptable) + Pin connections
+   * Vin + GND + Pull up (10 kOhm acceptable) + Pin Connections
 
    **DI Dry Contact Mode**
 
    When the contact type is set to DRY mode, DI[0:7] are **pulled up to the internal isolated ~12V supply**.
 
-   * An **open/floating connection is recognized as logic 1**.
-   * A **short to GND is recognized as logic 0**.
+   * An open/floating connection is recognized as **logic 1**.
+   * A short to GND is recognized as **logic 0**.
 
    **Setup required for Input:**
 
