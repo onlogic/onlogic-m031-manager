@@ -112,3 +112,19 @@ spec sheet.
 +------------------+---------------------------------+---------------+---------------+
 | `get_do_contact` | Read digital output contact type|               | (0:wet, 1:dry)|
 +------------------+---------------------------------+---------------+---------------+
+
+**Remote Power Button (K42x CAN/DIO card only)**
+
+One DI pin can act as the host power button. While the pin reads the bound logic state, the card
+asserts the power button signal (short press = power button event, about 4 s or longer = hard power off).
+The binding is saved on the card. The state uses the same logic values as ``get_di``.
+
++------------------+------------------------------------------+---------------------------+-------------------------------+
+| Command          | Description                              | Parameters                | Returns                       |
++==================+==========================================+===========================+===============================+
+| `set_di_pwr`     | Bind a DI pin as the remote power button | pin (0-7) \| state (0, 1) | status                        |
++------------------+------------------------------------------+---------------------------+-------------------------------+
+| `get_di_pwr`     | Read the current binding                 |                           | (pin, state) or None          |
++------------------+------------------------------------------+---------------------------+-------------------------------+
+| `reset_di_pwr`   | Disable the remote power button          |                           | status                        |
++------------------+------------------------------------------+---------------------------+-------------------------------+

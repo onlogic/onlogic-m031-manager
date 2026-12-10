@@ -82,6 +82,13 @@ class Kinds:
     SET_DI_CONTACT = 0x52
     GET_DI_CONTACT = 0x50
 
+    # DIO Remote Power Button (K42x / Argon DIO firmware only).
+    # Bind one DI pin so that the DIO card drives the host power button
+    # signal while that pin is in the configured logic state.
+    GET_DI_PWR   = 0x54  # Payload out: none.        Reply: [pin, state], 0xFF/0xFF = disabled
+    SET_DI_PWR   = 0x55  # Payload out: [pin, state]. Reply: [status], 0 = OK, 0xFF = rejected
+    RESET_DI_PWR = 0x56  # Payload out: none.        Reply: [status], 0 = OK
+
 class StatusTypes:
     '''
     The StatusTypes class enumerates the various status codes that can be returned
@@ -99,6 +106,7 @@ class StatusTypes:
     RECV_FRAME_VALUE_ERROR = -8
     FORMAT_NONE_ERROR = -9
     SHUTDOWN_VOLTAGE_OVER_SYSTEM_VAL = -10
+    MCU_REJECTED_COMMAND = -11  # MCU replied with a non-zero status byte (e.g. 0xFF for invalid args)
 
     @classmethod
     def name_from_code(cls, code: int) -> str:
@@ -133,6 +141,9 @@ class BoundaryTypes:
     DIGITAL_IO_PIN_RANGE = (0, 7)
     DECIMAL_VALUE_RANGE = (0, 9)
     BYTE_VALUE_RANGE = (0, 255)
+
+    # Value the DIO firmware reports for pin and state when no remote power button is bound
+    DI_PWR_DISABLED = 0xFF
 
     AUTOMOTIVE_TIMER_RANGE = (1, 36_000)
     AUTOMOTIVE_SHUTDOWN_VOLTAGE_RANGE = (1.0, 48.2)

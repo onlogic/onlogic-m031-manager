@@ -30,7 +30,10 @@ class DioHandler(OnLogicM031Manager):
     Contact types are set using the set_di_contact and set_do_contact methods and can be gotten
     using the get_di_contact and get_do_contact methods.
 
-    The claim method is used to connect to the DIO card and the parameter can be left blank 
+    On K42x Series DIO cards, one digital input can also be bound as a remote power button
+    for the host with set_di_pwr, read back with get_di_pwr and cleared with reset_di_pwr.
+
+    The claim method is used to connect to the DIO card and the parameter can be left blank
     for an auto-lock onto the port. The release method disconnects from the DIO card.
     
     Note:
@@ -422,6 +425,186 @@ class DioHandler(OnLogicM031Manager):
         logger.debug(f"Recieved Command Bytes: {frame}")
 
         return self._validate_recieved_frame(frame, TargetIndices.PENULTIMATE, BoundaryTypes.BINARY_VALUE_RANGE)
+
+    def _send_di_pwr_command(self, kind: int, *payload: int) -> bytes | int:
+        """Send one remote power button command and return the validated reply frame.
+
+        Shared transport steps for get_di_pwr, set_di_pwr and reset_di_pwr:
+        clear the line, send the frame, receive the reply and check SOF, NACK and CRC.
+
+        Args:
+            kind (int): One of Kinds.GET_DI_PWR, Kinds.SET_DI_PWR or Kinds.RESET_DI_PWR.
+            *payload (int): Payload bytes for the command, if any.
+
+        Returns:
+            bytes: The validated reply frame.
+            int: A negative StatusTypes value if sending, receiving or validation failed.
+        """
+        command = self._construct_command(kind, *payload)
+
+        self._reset(nack_counter=ProtocolConstants.STANDARD_NACK_CLEARANCES)
+
+        send_status = self._send_command(command)
+        if send_status != StatusTypes.SUCCESS:
+            return send_status
+
+        frame = self._receive_command(kind)
+        if not isinstance(frame, bytes):
+            return frame
+
+        self._reset(nack_counter=ProtocolConstants.STANDARD_NACK_CLEARANCES, reset_buffers=False)
+        time.sleep(ProtocolConstants.STANDARD_DELAY)
+
+        logger.debug(f"Recieved Command Bytes: {frame}")
+
+        # Check framing only; the payload meaning differs per command and is checked by the caller
+        ret_val = self._validate_recieved_frame(frame)
+        if ret_val != StatusTypes.SUCCESS:
+            return ret_val
+
+        return frame
+
+    def _di_pwr_status(self, frame: bytes | int, command_name: str) -> int:
+        """Convert a set/reset remote power button reply into a StatusTypes value.
+
+        The DIO firmware replies with one status byte: 0 for OK, non-zero (0xFF) when it rejects the request.
+
+        Args:
+            frame (bytes | int): Reply frame from _send_di_pwr_command, or an error code.
+            command_name (str): Name used in log messages.
+
+        Returns:
+            int: StatusTypes.SUCCESS, StatusTypes.MCU_REJECTED_COMMAND,
+                 or another negative StatusTypes value on communication failure.
+        """
+        if not isinstance(frame, bytes):
+            return frame
+
+        payload_len, _, _ = self._isolate_target_indices(frame)
+        if payload_len < 1:
+            logger.error(f"ERROR | {command_name} reply has no status byte")
+            return StatusTypes.RECV_UNEXPECTED_PAYLOAD_ERROR
+
+        mcu_status = frame[TargetIndices.PAYLOAD_START]
+        if mcu_status != 0:
+            logger.error(f"ERROR | MCU rejected {command_name} (status 0x{mcu_status:02X})")
+            return StatusTypes.MCU_REJECTED_COMMAND
+
+        return StatusTypes.SUCCESS
+
+    def get_di_pwr(self) -> tuple | None | int:
+        """Gets the current remote power button binding of the DIO card.
+
+        The remote power button lets one digital input act as the host power button.
+        While the bound pin reads the configured logic state, the DIO card asserts
+        the host power button signal for the same duration: a short press works like
+        a normal power button press, and holding it about 4 seconds or longer forces
+        a hard power off. The DIO card stays powered in standby, so it can also power
+        the system on from S5.
+
+        Supported on K42x Series DIO cards only.
+
+        Args:
+            None
+
+        Returns:
+            tuple[int, int]: (pin, state) when a pin is bound. pin is in range [0-7];
+                             state is the DI logic value (0 or 1, same meaning as get_di) that triggers the power button.
+            None: if no pin is bound (remote power button disabled).
+            int: StatusTypes.SEND_CMD_FAILURE if command send failed,
+                 or any other negative value indicating failure.
+
+        Example:
+            >>> with DioHandler() as dio_handler:
+            ...     dio_handler.get_di_pwr()
+            (0, 0)
+        """
+        frame = self._send_di_pwr_command(Kinds.GET_DI_PWR)
+        if not isinstance(frame, bytes):
+            return frame
+
+        # Reply payload is exactly two bytes: [pin, state]
+        payload_len, _, _ = self._isolate_target_indices(frame)
+        if payload_len != 2:
+            logger.error(f"ERROR | get_di_pwr expected 2 payload bytes, got {payload_len}")
+            return StatusTypes.RECV_UNEXPECTED_PAYLOAD_ERROR
+
+        pin = frame[TargetIndices.PAYLOAD_START]
+        state = frame[TargetIndices.PAYLOAD_START + 1]
+
+        # 0xFF means the binding is cleared
+        if pin == BoundaryTypes.DI_PWR_DISABLED:
+            return None
+
+        pin_min, pin_max = BoundaryTypes.DIGITAL_IO_PIN_RANGE
+        state_min, state_max = BoundaryTypes.BINARY_VALUE_RANGE
+        if not (pin_min <= pin <= pin_max and state_min <= state <= state_max):
+            logger.error(f"ERROR | get_di_pwr returned out-of-range values pin={pin}, state={state}")
+            return StatusTypes.RECV_UNEXPECTED_PAYLOAD_ERROR
+
+        return (pin, state)
+
+    def set_di_pwr(self, pin: int, state: int) -> int:
+        """Binds a digital input pin as the remote power button for the host.
+
+        While DI<pin> reads the given logic state, the DIO card asserts the host power button
+        signal. The state uses the same logic values that get_di returns, so the voltage that
+        triggers it depends on the DI contact type:
+
+        * Wet contact: logic 0 = 5 - 30 V applied, logic 1 = 0 - 3 V.
+        * Dry contact: logic 0 = shorted to GND, logic 1 = open.
+
+        Only one pin can be bound at a time; a new call replaces the previous binding.
+        The DIO card saves the binding, so it is kept after a power cycle.
+
+        Supported on K42x Series DIO cards only.
+
+        Args:
+            pin (int): digital input pin with range [0-7]
+            state (int): DI logic value that triggers the power button, either 0 or 1
+
+        Returns:
+            int: 0, indicating success,
+                 StatusTypes.MCU_REJECTED_COMMAND if the DIO card rejected the values,
+                 StatusTypes.SEND_CMD_FAILURE if command send failed,
+                 or any other negative value indicating failure.
+
+        Raises:
+            ValueError: if pin is not in the range of 0-7 or state is not 0 or 1
+            TypeError: if pin or state is not an integer
+
+        Example:
+            >>> with DioHandler() as dio_handler:
+            ...     dio_handler.set_di_pwr(0, 0)  # DI0 at logic 0 presses the power button
+            0
+        """
+        self._validate_input_param(pin, BoundaryTypes.DIGITAL_IO_PIN_RANGE, int)
+        self._validate_input_param(state, BoundaryTypes.BINARY_VALUE_RANGE, int)
+
+        frame = self._send_di_pwr_command(Kinds.SET_DI_PWR, pin, state)
+        return self._di_pwr_status(frame, "set_di_pwr")
+
+    def reset_di_pwr(self) -> int:
+        """Clears the remote power button binding (disables the feature).
+
+        Supported on K42x Series DIO cards only.
+
+        Args:
+            None
+
+        Returns:
+            int: 0, indicating success,
+                 StatusTypes.MCU_REJECTED_COMMAND if the DIO card rejected the request,
+                 StatusTypes.SEND_CMD_FAILURE if command send failed,
+                 or any other negative value indicating failure.
+
+        Example:
+            >>> with DioHandler() as dio_handler:
+            ...     dio_handler.reset_di_pwr()
+            0
+        """
+        frame = self._send_di_pwr_command(Kinds.RESET_DI_PWR)
+        return self._di_pwr_status(frame, "reset_di_pwr")
 
     def get_all_input_states(self) -> list:
         '''Gets the states of all digital input pins.

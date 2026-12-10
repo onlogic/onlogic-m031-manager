@@ -2,10 +2,13 @@
 OnLogicM031Manager Overview
 ================================
 
-The OnLogicM031Manager provides a set of tools to interface with peripherals on Onlogic K/HX-52x series computers.
+The OnLogicM031Manager provides a set of tools to interface with peripherals on Onlogic K/HX-52x and K42x series computers.
 
 * On the HX-52x, it can send commands to the DIO add-in-card.
 * On the K-52x, it can send commands both to the DIO add-in-card and the sequence microcontroller to control automotive timings.
+* On the K42x, it can send commands to the CAN/DIO expansion card, including the remote power button commands
+  (see `Remote Power Button (K42x)`_), and to the sequence microcontroller to control automotive timings.
+  PoE and LED settings are available only through the LPMCU tool.
 
 Setup Required
 --------------
@@ -208,6 +211,52 @@ do not all report the status types in the same way.
 | `SHUTDOWN_VOLTAGE_OVER_SYSTEM_VAL`           |  -10  | System voltage exceeds low-voltage shut-down      |
 |                                              |       | value + 0.2V.                                     |
 +----------------------------------------------+-------+---------------------------------------------------+
+| `MCU_REJECTED_COMMAND`                       |  -11  | The MCU received the command but rejected it      |
+|                                              |       | (non-zero status byte), e.g. invalid arguments.   |
++----------------------------------------------+-------+---------------------------------------------------+
+
+Remote Power Button (K42x)
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+On K42x Series CAN/DIO expansion cards, one digital input (DI0-DI7) can be bound as a remote
+power button for the host. While the bound input is in its active logic state, the card asserts
+the host power button signal for the same duration:
+
+* Short press: standard power button event (power on, wake, or shutdown request per the OS setting).
+* Long press (about 4 seconds or more): forces a hard power off.
+
+The card stays powered in standby, so the remote power button can also power on the system from S5.
+The binding is saved on the card and kept after a power cycle. Only one input can be bound at a time.
+
+The active state uses the same logic values that ``get_di`` returns, so the voltage depends on the
+DI contact type: in wet contact mode logic 0 is 5-30 V applied and logic 1 is 0-3 V; in dry contact
+mode logic 0 is shorted to GND and logic 1 is open.
+
++------------------+------------------------------------------+----------------------------+---------------------------------+
+| Method           | Description                              | Parameters                 | Returns                         |
++==================+==========================================+============================+=================================+
+| `set_di_pwr`     | Bind a DI pin as the remote power button | pin (0-7) \| state (0, 1)  | status                          |
++------------------+------------------------------------------+----------------------------+---------------------------------+
+| `get_di_pwr`     | Read the current binding                 |                            | (pin, state), or None if        |
+|                  |                                          |                            | disabled; negative on error     |
++------------------+------------------------------------------+----------------------------+---------------------------------+
+| `reset_di_pwr`   | Disable the remote power button          |                            | status                          |
++------------------+------------------------------------------+----------------------------+---------------------------------+
+
+These methods map to the ``set di-pwr``, ``get di-pwr`` and ``reset di-pwr`` commands of the LPMCU tool
+(message kinds ``0x55``, ``0x54`` and ``0x56``). They are not supported on K/HX-52x DIO cards.
+
+.. code-block:: python
+
+  from OnLogicM031Manager import DioHandler
+
+  with DioHandler() as dio:
+      dio.set_di_pwr(0, 0)      # DI0 at logic 0 (5-30 V in wet mode) acts as the power button
+      print(dio.get_di_pwr())   # (0, 0)
+      dio.reset_di_pwr()        # disable
+      print(dio.get_di_pwr())   # None
+
+See ``examples/dio_remote_power_button.py`` for a complete example.
 
 Full Documentation
 ------------------
