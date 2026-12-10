@@ -123,7 +123,9 @@ class LoggingUtil():
         
     def _create_filename(self, log_directory: str = None) -> str:
         '''Create a filename for the log file. Note: method is private and name mangled.'''
-        base_log_file_name = f"log_session_{datetime.now().strftime("%m_%d_%Y_%H_%M_%S")}.log"
+        # Single quotes inside the f-string: reusing double quotes needs Python 3.12+ (PEP 701)
+        # and is a SyntaxError on Python 3.7-3.11 (e.g. Ubuntu 22.04 ships 3.10).
+        base_log_file_name = f"log_session_{datetime.now().strftime('%m_%d_%Y_%H_%M_%S')}.log"
 
         if log_directory:
             if not os.path.exists(log_directory):
